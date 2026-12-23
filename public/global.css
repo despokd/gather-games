@@ -284,3 +284,30 @@ loading-wrapper {
   font-size: var(--cds-body-short-01-font-size);
   color: var(--cds-text-02);
 }
+/* imprint and privacy policy HTML from Directus */
+.legal h2 {
+	font-size: 1.25rem;
+	font-weight: 600;
+	margin: var(--cds-spacing-06) 0 var(--cds-spacing-03);
+}
+.legal h3 {
+	font-size: 1rem;
+	font-weight: 600;
+	margin: var(--cds-spacing-05) 0 var(--cds-spacing-02);
+}
+.legal p,
+.legal ul,
+.legal ol {
+	margin-bottom: var(--cds-spacing-04);
+}
+.legal ul {
+	list-style: disc;
+	padding-left: var(--cds-spacing-06);
+}
+.legal ol {
+	list-style: decimal;
+	padding-left: var(--cds-spacing-06);
+}
+.legal a {
+	color: var(--cds-link-01);
+}

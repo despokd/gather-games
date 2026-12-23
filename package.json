@@ -2,9 +2,11 @@
   "name": "gather-games",
   "version": "1.0.0",
   "private": true,
-  "homepage": "https://Techillian.github.io/gather-games",
+  "homepage": "https://gather-games.kdomaratius.de",
   "scripts": {
+    "prebuild": "node scripts/fetch-legal.mjs",
     "build": "rollup -c",
+    "predev": "node scripts/fetch-legal.mjs",
     "dev": "rollup -c -w",
     "start": "sirv public --no-clear --port 5000",
     "deploy": "npm run build && gh-pages -d public"
