@@ -1,5 +1,6 @@
 <script>
   import data from "./games.json";
+  import legal from "./legal.json";
   import "carbon-components-svelte/css/all.css";
   import LogoGithub from "carbon-icons-svelte/lib/LogoGithub.svelte";
   import Information from "carbon-icons-svelte/lib/Information.svelte";
@@ -18,8 +19,9 @@
     HeaderUtilities,
     HeaderActionLink,
     HeaderSearch,
+    Link,
     Loading,
-    OutboundLink,
+    Modal,
     SkipToContent,
     TextInput,
     ClickableTile,
@@ -67,6 +69,15 @@
     if (iframeUrl) iframeLoading = true;
   });
 
+  /** imprint and privacy policy, fetched from Directus at build time */
+  let legalPage = $state("imprint");
+  let legalOpen = $state(false);
+  function openLegal(event, page) {
+    event.preventDefault();
+    legalPage = page;
+    legalOpen = true;
+  }
+
   /** Search: format games as search results */
   const s_data = data.games.map((game) => ({
     ...game,
@@ -85,7 +96,7 @@
   });
 </script>
 
-<Header companyName="Techillian" platformName="Games">
+<Header companyName="Gather.town" platformName="Games">
   {#snippet skipToContent()}
     <SkipToContent />
   {/snippet}
@@ -104,13 +115,13 @@
     <HeaderActionLink
       aria-label="View project on Github"
       icon={LogoGithub}
-      href="https://github.com/Techillian/gather-games"
+      href="https://github.com/despokd/gather-games"
       target="_blank"
     />
     <HeaderActionLink
-      aria-label="About Techillian"
+      aria-label="About Kilian Domaratius"
       icon={Information}
-      href="https://techillian.com"
+      href="https://kdomaratius.de"
       target="_blank"
     />
   </HeaderUtilities>
@@ -267,12 +278,28 @@
     <Row>
       <Column>
         <footer>
-          &copy; {new Date().getFullYear()} Techillian -
-          <OutboundLink href="https://techillian.com/imprint"
-            >Imprint</OutboundLink
+          &copy; {new Date().getFullYear()} Kilian Domaratius -
+          <Link inline href="#imprint" onclick={(e) => openLegal(e, "imprint")}
+            >Imprint</Link
+          >
+          -
+          <Link inline href="#privacy" onclick={(e) => openLegal(e, "privacy")}
+            >Privacy</Link
           >
         </footer>
       </Column>
     </Row>
   </Grid>
 </Content>
+
+<Modal
+  passiveModal
+  hasScrollingContent
+  bind:open={legalOpen}
+  modalHeading={legalPage === "imprint" ? "Imprint" : "Privacy"}
+>
+  <div class="legal">
+    <!-- trusted content from our own Directus -->
+    {@html legal[legalPage]}
+  </div>
+</Modal>

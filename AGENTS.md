@@ -21,6 +21,7 @@ Add an entry to `src/games.json` with every field filled in (shape in `README.md
 - Node >= 22.22 (Rollup 5). A build takes ~15 s because every Carbon component gets compiled before tree-shaking.
 - `rollup.config.mjs` contains its own small `css` plugin, which bundles imported CSS into `bundle.css` in import order. It replaces `rollup-plugin-css-only`, which does not support Rollup 5.
 - The build is expected to be warning-free. Compiler warnings from `node_modules` are filtered out, so any warning that does appear comes from our code and needs fixing.
+- `prebuild`/`predev` run `scripts/fetch-legal.mjs`, which fetches the imprint and privacy policy (en-GB) from Directus (`API_SERVER`, default `https://directus.kdomaratius.de`, collection `global_translations`, the same texts as linky.kdomaratius.de) into the gitignored `src/legal.json`. In CI a failed fetch fails the build; locally it keeps the last fetched file.
 - The theme follows the OS through `theme="system"` on `<html>` in `public/index.html`.
 - The Content-Security-Policy in `public/index.html` blocks remote fonts. That is why IBM Plex Sans is served locally from `public/fonts/`, and why console errors about Carbon's CDN fonts are expected.
 
