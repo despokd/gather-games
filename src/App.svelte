@@ -1,16 +1,16 @@
 <script>
   import data from "./games.json";
   import "carbon-components-svelte/css/all.css";
-  import LogoGithub20 from "carbon-icons-svelte/lib/LogoGithub20";
-  import Information20 from "carbon-icons-svelte/lib/Information20";
-  import Play20 from "carbon-icons-svelte/lib/Play20";
-  import Add20 from "carbon-icons-svelte/lib/Add20";
-  import Close20 from "carbon-icons-svelte/lib/Close20";
-  import Renew20 from "carbon-icons-svelte/lib/Renew20";
-  import Copy20 from "carbon-icons-svelte/lib/Copy20";
-  import Launch20 from "carbon-icons-svelte/lib/Launch20";
-  import User16 from "carbon-icons-svelte/lib/User16";
-  import Star16 from "carbon-icons-svelte/lib/Star16";
+  import LogoGithub from "carbon-icons-svelte/lib/LogoGithub.svelte";
+  import Information from "carbon-icons-svelte/lib/Information.svelte";
+  import Play from "carbon-icons-svelte/lib/Play.svelte";
+  import Add from "carbon-icons-svelte/lib/Add.svelte";
+  import Close from "carbon-icons-svelte/lib/Close.svelte";
+  import Renew from "carbon-icons-svelte/lib/Renew.svelte";
+  import Copy from "carbon-icons-svelte/lib/Copy.svelte";
+  import Launch from "carbon-icons-svelte/lib/Launch.svelte";
+  import User from "carbon-icons-svelte/lib/User.svelte";
+  import Star from "carbon-icons-svelte/lib/Star.svelte";
   import {
     Button,
     Form,
@@ -28,28 +28,6 @@
     Row,
     Column,
   } from "carbon-components-svelte";
-  import copy from "clipboard-copy";
-
-  /** @type {"white" | "g10" | "g90" | "g100"} */
-  let theme;
-  $: document.documentElement.setAttribute("theme", theme);
-  /**
-   * Sets theme color based on user preferences
-   */
-  function setTheme() {
-    theme = window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "g100"
-      : "white";
-  }
-  // set theme on mode change
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", () => {
-      setTheme();
-    });
-
-  // init theme
-  setTheme();
 
   /** order games by name */
   const orderBy = (arr, props, orders = "asc") =>
@@ -65,15 +43,17 @@
         return acc;
       }, 0)
     );
-  let games = orderBy(data.games, ["name"], "desc");
+  const games = orderBy(data.games, ["name"], "desc");
+
+  /** instant open games by URL param */
+  const getGameId = new URLSearchParams(window.location.search).get("g");
+  const getGame = games.find((o) => o.id === getGameId);
 
   /** join/game url  */
-  let joinLink = "";
-  let showIframe = false;
-  let iframeUrl = "";
-
-  $: iframeUrl = joinLink && joinLink != "" ? joinLink : "";
-  $: showIframe = iframeUrl && iframeUrl != "";
+  let joinLink = $state(getGame ? getGame.url : "");
+  // follows the join field, but can be set directly to open a game
+  let iframeUrl = $derived(joinLink);
+  const showIframe = $derived(!!iframeUrl);
 
   function scrollTo(id) {
     document.getElementById(id).scrollIntoView({
@@ -82,74 +62,54 @@
   }
 
   /** show iframe loading new src */
-  let iframeLoading = false;
-  $: if (iframeUrl) {
-    iframeLoading = true;
-  }
-
-  /** instant open games by URL param */
-  let getGameId = new URLSearchParams(window.location.search).get("g");
-  let getGame = games.find((o) => o.id === getGameId);
-
-  $: joinLink = getGame ? getGame.url : "";
-
-  /** Search */
-  let s_data = data.games;
-  let s_value = "";
-  let s_selectedResultIndex = 0;
-
-  /* format data for search results */
-  const renameKeys = (keysMap, obj) =>
-    Object.keys(obj).reduce(
-      (acc, key) => ({
-        ...acc,
-        ...{ [keysMap[key] || key]: obj[key] },
-      }),
-      {}
-    );
-
-  // format item for search results
-  Object.entries(s_data).forEach((item) => {
-    item[1] = renameKeys({ name: "text", desc: "description" }, item[1]);
-    s_data[item[0]] = item[1];
+  let iframeLoading = $state(false);
+  $effect.pre(() => {
+    if (iframeUrl) iframeLoading = true;
   });
 
-  $: lowerCaseValue = s_value.toLowerCase();
-  $: s_results =
-    s_value.length > 0
-      ? s_data.filter((item) => {
-          return (
-            item.text.toLowerCase().includes(lowerCaseValue) ||
-            item.description.includes(lowerCaseValue)
-          );
-        })
-      : [];
+  /** Search: format games as search results */
+  const s_data = data.games.map((game) => ({
+    ...game,
+    text: game.name,
+    description: game.desc,
+  }));
+  let s_value = $state("");
+  const s_results = $derived.by(() => {
+    if (s_value.length === 0) return [];
+    const lowerCaseValue = s_value.toLowerCase();
+    return s_data.filter(
+      (item) =>
+        item.text.toLowerCase().includes(lowerCaseValue) ||
+        item.description.toLowerCase().includes(lowerCaseValue)
+    );
+  });
 </script>
 
-<Header company="Techillian" platformName="Games">
-  <div slot="skip-to-content">
+<Header companyName="Techillian" platformName="Games">
+  {#snippet skipToContent()}
     <SkipToContent />
-  </div>
+  {/snippet}
 
   <HeaderUtilities>
+    <!-- Carbon dispatches `select` via createEventDispatcher, which has no callback prop yet -->
+    <!-- svelte-ignore event_directive_deprecated -->
     <HeaderSearch
       bind:value={s_value}
-      bind:selectedResultIndex={s_selectedResultIndex}
       placeholder="Search games"
-      bind:results={s_results}
+      results={s_results}
       on:select={(e) => {
         iframeUrl = e.detail.selectedResult.url;
       }}
     />
     <HeaderActionLink
       aria-label="View project on Github"
-      icon={LogoGithub20}
+      icon={LogoGithub}
       href="https://github.com/Techillian/gather-games"
       target="_blank"
     />
     <HeaderActionLink
       aria-label="About Techillian"
-      icon={Information20}
+      icon={Information}
       href="https://techillian.com"
       target="_blank"
     />
@@ -167,7 +127,8 @@
         </p>
         <Form
           class="inline-form"
-          on:submit={() => {
+          onsubmit={(e) => {
+            e.preventDefault();
             iframeUrl = joinLink;
             scrollTo("anchorEmbedGame");
           }}
@@ -179,56 +140,58 @@
             placeholder="Enter link to hosted game"
             bind:value={joinLink}
           />
-          <Button type="submit" size="field" icon={Add20}>Join</Button>
+          <Button type="submit" size="field" icon={Add}>Join</Button>
         </Form>
       </Column>
     </Row>
   </Grid>
 
-  <span id="anchorEmbedGame" />
+  <span id="anchorEmbedGame"></span>
   {#if showIframe}
     <Row class="embedGame-row">
       <Column style="padding: 0;">
         <Button
-          icon={Close20}
+          icon={Close}
           kind="danger"
           size="small"
-          on:click={() => {
-            showIframe = false;
+          onclick={() => {
             iframeUrl = "";
           }}>Close</Button
         >
         <Button
-          icon={Renew20}
+          icon={Renew}
           kind="secondary"
           size="small"
-          on:click={() => (iframeUrl += " ")}>Refresh</Button
+          onclick={() => (iframeUrl += " ")}>Refresh</Button
         >
         <Button
-          icon={Copy20}
+          icon={Copy}
           kind="secondary"
           size="small"
-          on:click={() => copy(iframeUrl)}>Get link</Button
+          onclick={() => navigator.clipboard.writeText(iframeUrl)}
+          >Get link</Button
         >
         <div class="iframe-wrapper">
           {#if iframeLoading}
             <div class="embedGame loading-wrapper">
               <Loading withOverlay={false} />
-              <p class="game-hint">Privacy policy of <strong>{ new URL(iframeUrl).hostname }</strong> applies to this game.</p>
+              <p class="game-hint">
+                Privacy policy of <strong>{new URL(iframeUrl).hostname}</strong> applies
+                to this game.
+              </p>
             </div>
           {/if}
           <iframe
             id="embedGame"
             title="game"
-            class="embedGame"
-            class:embedGame-none={iframeLoading}
+            class={["embedGame", iframeLoading && "embedGame-none"]}
             src={iframeUrl}
-            on:load={() => (iframeLoading = false)}
-          />
+            onload={() => (iframeLoading = false)}
+          ></iframe>
         </div>
         <Button
           kind="secondary"
-          icon={Launch20}
+          icon={Launch}
           size="small"
           href={iframeUrl}
           target="_blank">{iframeUrl}</Button
@@ -239,7 +202,7 @@
 
   <Grid>
     <Row style="margin-top: var(--cds-spacing-06);">
-      {#each games as game, i}
+      {#each games as game (game.id)}
         <Column
           sm={4}
           md={8}
@@ -250,7 +213,7 @@
           <ClickableTile
             id={"g-" + game.id}
             class="game-tile{game.fav ? ' fav' : ''}"
-            on:click={() => {
+            onclick={() => {
               iframeUrl = game.url;
               scrollTo("anchorEmbedGame");
             }}
@@ -270,19 +233,19 @@
                     title="{game.players.min} to {game.players
                       .max} players possible"
                   >
-                    <User16 />{game.players.min} - {game.players.max}
+                    <User />{game.players.min} - {game.players.max}
                   </div>
                   {#if game.fav}
                     <div class="custom-tag" title="Recommended">
-                      <Star16 />
+                      <Star />
                     </div>
                   {/if}
                 </div>
 
                 <Button
-                  icon={Play20}
+                  icon={Play}
                   size="small"
-                  on:click={() => {
+                  onclick={() => {
                     iframeUrl = game.url;
                     scrollTo("anchorEmbedGame");
                   }}
@@ -292,7 +255,10 @@
               </div>
             </div>
           </ClickableTile>
-          <p class="game-hint">Privacy policy of <strong>{ new URL(game.url).hostname }</strong> applies to this game.</p>
+          <p class="game-hint">
+            Privacy policy of <strong>{new URL(game.url).hostname}</strong> applies
+            to this game.
+          </p>
         </Column>
       {/each}
     </Row>
@@ -310,6 +276,3 @@
     </Row>
   </Grid>
 </Content>
-
-<style>
-</style>
